@@ -1,4 +1,4 @@
-import { Suspense, useState, useRef, useEffect } from "react";
+import { Suspense, useState, useRef, useEffect, Component, ReactNode } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
@@ -7,7 +7,32 @@ import ControlPanel from "./ControlPanel";
 import EventLogger from "./EventLogger";
 import CameraControls from "./CameraControls";
 import PDFUploader from "./PDFUploader";
+import FallbackUI from "./FallbackUI";
 import { useSimulation } from "../lib/stores/useSimulation";
+import { useWebGLSupport } from "../hooks/useWebGLSupport";
+
+// Error boundary for Canvas component
+class CanvasErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, errorInfo: any) {
+    console.error('[Canvas] Error boundary caught:', error, errorInfo);
+  }
+
+  render() {
+    if ((this.state as any).hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
 
 // Camera Controller component that runs inside the Canvas
 function CameraController({ 
@@ -39,10 +64,48 @@ export default function ProcessSimulator() {
   const [showPDFUploader, setShowPDFUploader] = useState(!processData);
   const [cameraPosition, setCameraPosition] = useState<[number, number, number] | null>(null);
   const [cameraTarget, setCameraTarget] = useState<[number, number, number] | null>(null);
+  const webglSupported = useWebGLSupport();
 
   const handleCameraChange = (position: [number, number, number], target: [number, number, number]) => {
     setCameraPosition(position);
     setCameraTarget(target);
+  };
+
+  // Show loading while checking WebGL support
+  if (webglSupported === null) {
+    return (
+      <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-700">Initializing 3D environment...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show fallback UI if WebGL is not supported
+  if (webglSupported === false) {
+    return <FallbackUI onComplete={() => setShowPDFUploader(false)} />;
+  }
+
+  // Create conservative WebGL renderer
+  const createRenderer = (canvas: HTMLCanvasElement) => {
+    try {
+      // Try WebGL1 with conservative settings
+      return new THREE.WebGL1Renderer({
+        canvas,
+        antialias: false,
+        alpha: false,
+        stencil: false,
+        depth: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+        failIfMajorPerformanceCaveat: false
+      });
+    } catch (error) {
+      console.error('[WebGL] Renderer creation failed:', error);
+      throw error;
+    }
   };
 
   return (
@@ -56,11 +119,14 @@ export default function ProcessSimulator() {
 
       {/* Main 3D Viewport */}
       <div className="w-full h-full relative">
-        <Canvas
-          shadows
-          camera={{ position: [15, 10, 15], fov: 50 }}
-          style={{ background: "#ECF0F1" }}
-        >
+        <CanvasErrorBoundary fallback={<FallbackUI onComplete={() => setShowPDFUploader(false)} />}>
+          <Canvas
+            shadows={false}
+            dpr={[1, 1]}
+            gl={createRenderer}
+            camera={{ position: [15, 10, 15], fov: 50 }}
+            style={{ background: "#ECF0F1" }}
+          >
           <PerspectiveCamera makeDefault position={[15, 10, 15]} />
           
           {/* Lighting Setup */}
@@ -104,6 +170,7 @@ export default function ProcessSimulator() {
             maxDistance={50}
           />
         </Canvas>
+        </CanvasErrorBoundary>
 
         {/* Floating UI Panels */}
         <div className="absolute top-4 left-4 z-10">
