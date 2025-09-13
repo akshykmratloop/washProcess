@@ -91,8 +91,12 @@ export default function ProcessSimulator() {
   // Create conservative WebGL renderer
   const createRenderer = (canvas: HTMLCanvasElement) => {
     try {
-      // Try WebGL1 with conservative settings
-      return new THREE.WebGL1Renderer({
+      // Try to get WebGL context with fallback chain
+      const context = canvas.getContext('webgl') || 
+                     canvas.getContext('experimental-webgl') || 
+                     canvas.getContext('webgl2');
+      
+      const rendererOptions = {
         canvas,
         antialias: false,
         alpha: false,
@@ -100,8 +104,20 @@ export default function ProcessSimulator() {
         depth: true,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: false,
-        failIfMajorPerformanceCaveat: false
+        failIfMajorPerformanceCaveat: false,
+        ...(context && { context })
+      };
+      
+      const renderer = new THREE.WebGLRenderer(rendererOptions);
+      
+      // Log renderer capabilities for debugging
+      console.log('[WebGL] Renderer initialized:', {
+        isWebGL2: renderer.capabilities.isWebGL2,
+        precision: renderer.capabilities.precision,
+        maxAnisotropy: renderer.capabilities.getMaxAnisotropy()
       });
+      
+      return renderer;
     } catch (error) {
       console.error('[WebGL] Renderer creation failed:', error);
       throw error;
@@ -162,6 +178,7 @@ export default function ProcessSimulator() {
           </Suspense>
 
           <OrbitControls
+            makeDefault
             enablePan={true}
             enableZoom={true}
             enableRotate={true}
