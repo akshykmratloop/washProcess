@@ -1,17 +1,10 @@
-import { useThree } from "@react-three/fiber";
 import { Eye, Home, Maximize2, Focus } from "lucide-react";
-import * as THREE from "three";
 
-export default function CameraControls() {
-  const { camera, controls } = useThree();
+interface CameraControlsProps {
+  onCameraChange: (position: [number, number, number], target: [number, number, number]) => void;
+}
 
-  const setCameraPosition = (position: [number, number, number], target: [number, number, number] = [0, 0, 0]) => {
-    camera.position.set(...position);
-    if (controls && 'target' in controls && 'update' in controls) {
-      (controls as any).target.set(...target);
-      (controls as any).update();
-    }
-  };
+export default function CameraControls({ onCameraChange }: CameraControlsProps) {
 
   const views = [
     {
@@ -52,7 +45,7 @@ export default function CameraControls() {
           return (
             <button
               key={index}
-              onClick={() => setCameraPosition(view.position, view.target)}
+              onClick={() => onCameraChange(view.position, view.target)}
               className="w-full flex items-center gap-3 p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-left"
             >
               <IconComponent size={18} style={{ color: "#34495E" }} />

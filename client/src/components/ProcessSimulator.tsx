@@ -1,5 +1,5 @@
-import { Suspense, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, useState, useRef, useEffect } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
 import FilamentMachine from "./FilamentMachine";
@@ -9,9 +9,41 @@ import CameraControls from "./CameraControls";
 import PDFUploader from "./PDFUploader";
 import { useSimulation } from "../lib/stores/useSimulation";
 
+// Camera Controller component that runs inside the Canvas
+function CameraController({ 
+  targetPosition, 
+  targetLookAt 
+}: { 
+  targetPosition: [number, number, number] | null;
+  targetLookAt: [number, number, number] | null;
+}) {
+  const { camera, controls } = useThree();
+
+  useEffect(() => {
+    if (targetPosition && camera) {
+      camera.position.set(...targetPosition);
+      if (controls && 'target' in controls && 'update' in controls) {
+        if (targetLookAt) {
+          (controls as any).target.set(...targetLookAt);
+        }
+        (controls as any).update();
+      }
+    }
+  }, [targetPosition, targetLookAt, camera, controls]);
+
+  return null;
+}
+
 export default function ProcessSimulator() {
   const { processData, isAnalyzing } = useSimulation();
   const [showPDFUploader, setShowPDFUploader] = useState(!processData);
+  const [cameraPosition, setCameraPosition] = useState<[number, number, number] | null>(null);
+  const [cameraTarget, setCameraTarget] = useState<[number, number, number] | null>(null);
+
+  const handleCameraChange = (position: [number, number, number], target: [number, number, number]) => {
+    setCameraPosition(position);
+    setCameraTarget(target);
+  };
 
   return (
     <div className="relative w-full h-full">
@@ -55,6 +87,12 @@ export default function ProcessSimulator() {
               <planeGeometry args={[50, 50]} />
               <meshLambertMaterial color="#34495E" />
             </mesh>
+
+            {/* Camera Controller */}
+            <CameraController 
+              targetPosition={cameraPosition} 
+              targetLookAt={cameraTarget} 
+            />
           </Suspense>
 
           <OrbitControls
@@ -73,7 +111,7 @@ export default function ProcessSimulator() {
         </div>
 
         <div className="absolute top-4 right-4 z-10">
-          <CameraControls />
+          <CameraControls onCameraChange={handleCameraChange} />
         </div>
 
         <div className="absolute bottom-4 left-4 right-4 z-10">
