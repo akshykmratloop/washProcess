@@ -2,13 +2,13 @@ import { Suspense, useState, useRef, useEffect, Component, ReactNode } from "rea
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
-import FilamentMachine from "./FilamentMachine";
-import ControlPanel from "./ControlPanel";
+import EnhancedFilamentMachine from "./EnhancedFilamentMachine";
+import ProcessIndicatorPanel from "./ProcessIndicatorPanel";
 import EventLogger from "./EventLogger";
 import CameraControls from "./CameraControls";
-import PDFUploader from "./PDFUploader";
 import FallbackUI from "./FallbackUI";
-import { useSimulation } from "../lib/stores/useSimulation";
+import { useFilamentProcess } from "../lib/stores/useFilamentProcess";
+import { useFrame } from "@react-three/fiber";
 import { useWebGLSupport } from "../hooks/useWebGLSupport";
 
 // Error boundary for Canvas component
@@ -59,9 +59,18 @@ function CameraController({
   return null;
 }
 
+// Game loop component to update process timing
+function ProcessGameLoop() {
+  const { updateTime } = useFilamentProcess();
+  
+  useFrame((state, delta) => {
+    updateTime(delta);
+  });
+  
+  return null;
+}
+
 export default function ProcessSimulator() {
-  const { processData, isAnalyzing } = useSimulation();
-  const [showPDFUploader, setShowPDFUploader] = useState(!processData);
   const [cameraPosition, setCameraPosition] = useState<[number, number, number] | null>(null);
   const [cameraTarget, setCameraTarget] = useState<[number, number, number] | null>(null);
   const webglSupported = useWebGLSupport();
@@ -85,11 +94,11 @@ export default function ProcessSimulator() {
 
   // Show fallback UI if WebGL is not supported
   if (webglSupported === false) {
-    return <FallbackUI onComplete={() => setShowPDFUploader(false)} />;
+    return <FallbackUI onComplete={() => {}} />;
   }
 
   // Create conservative WebGL renderer
-  const createRenderer = (canvas: HTMLCanvasElement) => {
+  const createRenderer = (canvas: HTMLCanvasElement | OffscreenCanvas) => {
     try {
       // Let Three.js choose the appropriate WebGL context automatically
       // since r163+ requires WebGL 2 and will handle context selection
@@ -120,16 +129,10 @@ export default function ProcessSimulator() {
 
   return (
     <div className="relative w-full h-full">
-      {/* PDF Uploader Overlay */}
-      {showPDFUploader && (
-        <div className="absolute inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-          <PDFUploader onComplete={() => setShowPDFUploader(false)} />
-        </div>
-      )}
 
       {/* Main 3D Viewport */}
       <div className="w-full h-full relative">
-        <CanvasErrorBoundary fallback={<FallbackUI onComplete={() => setShowPDFUploader(false)} />}>
+        <CanvasErrorBoundary fallback={<FallbackUI onComplete={() => {}} />}>
           <Canvas
             shadows={false}
             dpr={[1, 1]}
@@ -156,7 +159,8 @@ export default function ProcessSimulator() {
           <pointLight position={[0, 10, 0]} intensity={0.5} />
 
           <Suspense fallback={null}>
-            <FilamentMachine />
+            <EnhancedFilamentMachine />
+            <ProcessGameLoop />
             
             {/* Ground Plane */}
             <mesh receiveShadow position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -185,7 +189,7 @@ export default function ProcessSimulator() {
 
         {/* Floating UI Panels */}
         <div className="absolute top-4 left-4 z-10">
-          <ControlPanel />
+          <ProcessIndicatorPanel />
         </div>
 
         <div className="absolute top-4 right-4 z-10">
@@ -196,25 +200,6 @@ export default function ProcessSimulator() {
           <EventLogger />
         </div>
 
-        {/* Upload Button */}
-        {!showPDFUploader && (
-          <button
-            onClick={() => setShowPDFUploader(true)}
-            className="absolute top-4 left-1/2 transform -translate-x-1/2 z-20 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
-          >
-            Upload New PDF
-          </button>
-        )}
-
-        {/* Loading Overlay */}
-        {isAnalyzing && (
-          <div className="absolute inset-0 bg-black bg-opacity-30 z-40 flex items-center justify-center">
-            <div className="bg-white p-6 rounded-lg shadow-lg">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-700">Analyzing process document...</p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
