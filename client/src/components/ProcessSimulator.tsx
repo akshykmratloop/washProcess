@@ -1,0 +1,105 @@
+import { Suspense, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import * as THREE from "three";
+import FilamentMachine from "./FilamentMachine";
+import ControlPanel from "./ControlPanel";
+import EventLogger from "./EventLogger";
+import CameraControls from "./CameraControls";
+import PDFUploader from "./PDFUploader";
+import { useSimulation } from "../lib/stores/useSimulation";
+
+export default function ProcessSimulator() {
+  const { processData, isAnalyzing } = useSimulation();
+  const [showPDFUploader, setShowPDFUploader] = useState(!processData);
+
+  return (
+    <div className="relative w-full h-full">
+      {/* PDF Uploader Overlay */}
+      {showPDFUploader && (
+        <div className="absolute inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+          <PDFUploader onComplete={() => setShowPDFUploader(false)} />
+        </div>
+      )}
+
+      {/* Main 3D Viewport */}
+      <div className="w-full h-full relative">
+        <Canvas
+          shadows
+          camera={{ position: [15, 10, 15], fov: 50 }}
+          style={{ background: "#ECF0F1" }}
+        >
+          <PerspectiveCamera makeDefault position={[15, 10, 15]} />
+          
+          {/* Lighting Setup */}
+          <ambientLight intensity={0.4} />
+          <directionalLight
+            position={[20, 20, 10]}
+            intensity={1}
+            castShadow
+            shadow-mapSize-width={2048}
+            shadow-mapSize-height={2048}
+            shadow-camera-far={50}
+            shadow-camera-left={-20}
+            shadow-camera-right={20}
+            shadow-camera-top={20}
+            shadow-camera-bottom={-20}
+          />
+          <pointLight position={[0, 10, 0]} intensity={0.5} />
+
+          <Suspense fallback={null}>
+            <FilamentMachine />
+            
+            {/* Ground Plane */}
+            <mesh receiveShadow position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[50, 50]} />
+              <meshLambertMaterial color="#34495E" />
+            </mesh>
+          </Suspense>
+
+          <OrbitControls
+            enablePan={true}
+            enableZoom={true}
+            enableRotate={true}
+            maxPolarAngle={Math.PI / 2.2}
+            minDistance={5}
+            maxDistance={50}
+          />
+        </Canvas>
+
+        {/* Floating UI Panels */}
+        <div className="absolute top-4 left-4 z-10">
+          <ControlPanel />
+        </div>
+
+        <div className="absolute top-4 right-4 z-10">
+          <CameraControls />
+        </div>
+
+        <div className="absolute bottom-4 left-4 right-4 z-10">
+          <EventLogger />
+        </div>
+
+        {/* Upload Button */}
+        {!showPDFUploader && (
+          <button
+            onClick={() => setShowPDFUploader(true)}
+            className="absolute top-4 left-1/2 transform -translate-x-1/2 z-20 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
+          >
+            Upload New PDF
+          </button>
+        )}
+
+        {/* Loading Overlay */}
+        {isAnalyzing && (
+          <div className="absolute inset-0 bg-black bg-opacity-30 z-40 flex items-center justify-center">
+            <div className="bg-white p-6 rounded-lg shadow-lg">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-700">Analyzing process document...</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
