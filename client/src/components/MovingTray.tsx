@@ -25,17 +25,34 @@ export default function MovingTray() {
 
   useFrame(() => {
     if (trayRef.current) {
-      // Move tray along the X-axis based on process position
-      const targetX = (trayPosition / 100) * 36 - 20; // Scale to extended scene coordinates (-20 to +16)
+      // Station positions matching EnhancedFilamentMachine
+      const stationPositions = [-20, -16, -12, -8, -4, 0, 4, 8, 12, 16];
+      
+      let targetX;
+      if (currentStep >= 0 && currentStep < stationPositions.length) {
+        // Stop at current station position
+        targetX = stationPositions[currentStep];
+      } else {
+        // Before start or after completion
+        targetX = currentStep === -1 ? -24 : 20; // Start position or end position
+      }
+      
+      // Move tray to target position
       trayRef.current.position.x = THREE.MathUtils.lerp(
         trayRef.current.position.x,
         targetX,
-        0.05
+        0.03 // Slower movement for more realistic timing
       );
       
-      // Add subtle bobbing animation when moving
-      if (isRunning && currentStep >= 0) {
-        trayRef.current.position.y = Math.sin(Date.now() * 0.005) * 0.02;
+      // Add processing animation when stopped at station
+      if (isRunning && currentStep >= 0 && Math.abs(trayRef.current.position.x - targetX) < 0.1) {
+        // Subtle vibration during processing
+        trayRef.current.position.y = Math.sin(Date.now() * 0.02) * 0.03;
+        trayRef.current.rotation.z = Math.sin(Date.now() * 0.015) * 0.005;
+      } else if (isRunning) {
+        // Smooth movement animation
+        trayRef.current.position.y = Math.sin(Date.now() * 0.008) * 0.01;
+        trayRef.current.rotation.z = 0;
       }
     }
 
@@ -50,7 +67,7 @@ export default function MovingTray() {
   });
 
   return (
-    <group ref={trayRef} position={[-10, 0, 0]}>
+    <group ref={trayRef} position={[-24, 0, 0]}>
       {/* Tray Base - Larger to accommodate more items */}
       <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
         <boxGeometry args={[6.4, 0.1, 3.2]} />

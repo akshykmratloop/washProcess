@@ -9,7 +9,6 @@ import CameraControls from "./CameraControls";
 import FallbackUI from "./FallbackUI";
 import { useFilamentProcess } from "../lib/stores/useFilamentProcess";
 import { useFrame } from "@react-three/fiber";
-import { useWebGLSupport } from "../hooks/useWebGLSupport";
 
 // Error boundary for Canvas component
 class CanvasErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }> {
@@ -73,59 +72,18 @@ function ProcessGameLoop() {
 export default function ProcessSimulator() {
   const [cameraPosition, setCameraPosition] = useState<[number, number, number] | null>(null);
   const [cameraTarget, setCameraTarget] = useState<[number, number, number] | null>(null);
-  const webglSupported = useWebGLSupport();
+  const [webglSupported, setWebglSupported] = useState(true);
 
   const handleCameraChange = (position: [number, number, number], target: [number, number, number]) => {
     setCameraPosition(position);
     setCameraTarget(target);
   };
 
-  // Show loading while checking WebGL support
-  if (webglSupported === null) {
-    return (
-      <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-700">Initializing 3D environment...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show fallback UI if WebGL is not supported
-  if (webglSupported === false) {
+  // Show fallback UI if WebGL2 is not supported (determined after Canvas creation attempt)
+  if (!webglSupported) {
     return <FallbackUI onComplete={() => {}} />;
   }
 
-  // Create conservative WebGL renderer
-  const createRenderer = (canvas: HTMLCanvasElement | OffscreenCanvas) => {
-    try {
-      // Let Three.js choose the appropriate WebGL context automatically
-      // since r163+ requires WebGL 2 and will handle context selection
-      const renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: false,
-        alpha: false,
-        stencil: false,
-        depth: true,
-        powerPreference: 'high-performance',
-        preserveDrawingBuffer: false,
-        failIfMajorPerformanceCaveat: false
-      });
-      
-      // Log renderer capabilities for debugging
-      console.log('[WebGL] Renderer initialized:', {
-        isWebGL2: renderer.capabilities.isWebGL2,
-        precision: renderer.capabilities.precision,
-        maxAnisotropy: renderer.capabilities.getMaxAnisotropy()
-      });
-      
-      return renderer;
-    } catch (error) {
-      console.error('[WebGL] Renderer creation failed:', error);
-      throw error;
-    }
-  };
 
   return (
     <div className="relative w-full h-full">
@@ -136,7 +94,26 @@ export default function ProcessSimulator() {
           <Canvas
             shadows={false}
             dpr={[1, 1]}
-            gl={createRenderer}
+            gl={{
+              antialias: false,
+              alpha: false,
+              stencil: false,
+              depth: true,
+              powerPreference: 'high-performance',
+              preserveDrawingBuffer: false,
+              failIfMajorPerformanceCaveat: false
+            }}
+            onCreated={({ gl }) => {
+              console.log('[WebGL] Renderer created successfully:', {
+                isWebGL2: gl.capabilities.isWebGL2,
+                precision: gl.capabilities.precision,
+                maxAnisotropy: gl.capabilities.getMaxAnisotropy()
+              });
+              if (!gl.capabilities.isWebGL2) {
+                console.error('[WebGL] WebGL2 required but not available');
+                setWebglSupported(false);
+              }
+            }}
             camera={{ position: [15, 10, 15], fov: 50 }}
             style={{ background: "#ECF0F1" }}
           >
