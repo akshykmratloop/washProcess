@@ -91,12 +91,9 @@ export default function ProcessSimulator() {
   // Create conservative WebGL renderer
   const createRenderer = (canvas: HTMLCanvasElement) => {
     try {
-      // Try to get WebGL context with fallback chain
-      const context = canvas.getContext('webgl') || 
-                     canvas.getContext('experimental-webgl') || 
-                     canvas.getContext('webgl2');
-      
-      const rendererOptions = {
+      // Let Three.js choose the appropriate WebGL context automatically
+      // since r163+ requires WebGL 2 and will handle context selection
+      const renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: false,
         alpha: false,
@@ -104,11 +101,8 @@ export default function ProcessSimulator() {
         depth: true,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: false,
-        failIfMajorPerformanceCaveat: false,
-        ...(context && { context })
-      };
-      
-      const renderer = new THREE.WebGLRenderer(rendererOptions);
+        failIfMajorPerformanceCaveat: false
+      });
       
       // Log renderer capabilities for debugging
       console.log('[WebGL] Renderer initialized:', {
