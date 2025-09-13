@@ -61,8 +61,9 @@ export default function FilamentMachine() {
         <Box args={[3, 2, 3]} position={[0, 1, 0]} castShadow>
           <meshStandardMaterial color="#2C3E50" />
         </Box>
+        {/* Loading Station Label */}
         <mesh position={[0, 2.1, 0]}>
-          <textGeometry args={["LOADING", { font: null, size: 0.3, height: 0.05 }]} />
+          <boxGeometry args={[1.5, 0.2, 0.1]} />
           <meshStandardMaterial color="#FFFFFF" />
         </mesh>
         

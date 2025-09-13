@@ -44,15 +44,15 @@ export async function parsePDF(file: File): Promise<PDFContent> {
       text: fullText.trim(),
       pages,
       metadata: {
-        title: metadata.info?.Title,
-        author: metadata.info?.Author,
-        subject: metadata.info?.Subject,
-        creator: metadata.info?.Creator
+        title: (metadata.info as any)?.Title,
+        author: (metadata.info as any)?.Author,
+        subject: (metadata.info as any)?.Subject,
+        creator: (metadata.info as any)?.Creator
       }
     };
   } catch (error) {
     console.error('PDF parsing error:', error);
-    throw new Error(`Failed to parse PDF: ${error.message}`);
+    throw new Error(`Failed to parse PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -101,5 +101,5 @@ export function extractComponentNames(text: string): string[] {
     }
   });
   
-  return [...new Set(components)]; // Remove duplicates
+  return Array.from(new Set(components)); // Remove duplicates
 }

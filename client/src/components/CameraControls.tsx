@@ -7,9 +7,9 @@ export default function CameraControls() {
 
   const setCameraPosition = (position: [number, number, number], target: [number, number, number] = [0, 0, 0]) => {
     camera.position.set(...position);
-    if (controls) {
-      controls.target.set(...target);
-      controls.update();
+    if (controls && 'target' in controls && 'update' in controls) {
+      (controls as any).target.set(...target);
+      (controls as any).update();
     }
   };
 

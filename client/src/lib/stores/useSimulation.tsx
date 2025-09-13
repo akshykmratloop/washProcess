@@ -179,7 +179,7 @@ export const useSimulation = create<SimulationState>()(
         
         get().addEvent('success', `Process analysis complete: ${processData.steps.length} steps identified`);
       } catch (error) {
-        get().addEvent('error', `Analysis failed: ${error.message}`);
+        get().addEvent('error', `Analysis failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
         set({ isAnalyzing: false });
         throw error;
       }

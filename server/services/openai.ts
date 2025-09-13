@@ -87,7 +87,7 @@ export async function analyzeProcessText(
         description: step.description || 'Process step',
         duration: Math.max(5, Math.min(120, step.duration || 30)),
         components: Array.isArray(step.components) ? step.components : [],
-        sensors: Array.isArray(step.sensors) && step.sensors.length > 0 ? step.sensors : undefined
+        sensors: Array.isArray(step.sensors) && step.sensors.length > 0 ? step.sensors : []
       })) : [],
       sensors: Array.isArray(result.sensors) ? result.sensors : [],
       components: Array.isArray(result.components) ? result.components : []

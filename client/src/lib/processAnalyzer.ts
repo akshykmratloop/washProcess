@@ -29,7 +29,7 @@ export async function analyzeProcessWithAI(request: AnalysisRequest): Promise<Pr
     return transformAnalysisResult(analysisResult);
   } catch (error) {
     console.error('Process analysis error:', error);
-    throw new Error(`Failed to analyze process: ${error.message}`);
+    throw new Error(`Failed to analyze process: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

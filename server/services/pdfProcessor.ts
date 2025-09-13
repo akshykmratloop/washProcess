@@ -36,7 +36,7 @@ export async function parsePDFBuffer(buffer: Buffer): Promise<ParsedPDF> {
     };
   } catch (error) {
     console.error('PDF parsing error:', error);
-    throw new Error(`Failed to parse PDF: ${error.message}`);
+    throw new Error(`Failed to parse PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -63,7 +63,7 @@ export async function analyzePDFProcess(buffer: Buffer): Promise<ProcessAnalysis
     
   } catch (error) {
     console.error('PDF process analysis error:', error);
-    throw new Error(`Failed to analyze PDF process: ${error.message}`);
+    throw new Error(`Failed to analyze PDF process: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

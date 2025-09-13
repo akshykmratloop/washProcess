@@ -37,7 +37,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('PDF analysis error:', error);
       res.status(500).json({ 
         error: 'Failed to analyze PDF',
-        details: error.message 
+        details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
@@ -60,7 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Text analysis error:', error);
       res.status(500).json({ 
         error: 'Failed to analyze process text',
-        details: error.message 
+        details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
