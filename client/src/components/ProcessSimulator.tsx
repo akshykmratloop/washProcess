@@ -72,15 +72,16 @@ function ProcessGameLoop() {
 export default function ProcessSimulator() {
   const [cameraPosition, setCameraPosition] = useState<[number, number, number] | null>(null);
   const [cameraTarget, setCameraTarget] = useState<[number, number, number] | null>(null);
-  const [webglSupported, setWebglSupported] = useState(true);
+  // Remove conflicting WebGL detection - let Canvas handle it internally
+  const [renderError, setRenderError] = useState(false);
 
   const handleCameraChange = (position: [number, number, number], target: [number, number, number]) => {
     setCameraPosition(position);
     setCameraTarget(target);
   };
 
-  // Show fallback UI if WebGL2 is not supported (determined after Canvas creation attempt)
-  if (!webglSupported) {
+  // Show fallback UI only if there's an actual rendering error
+  if (renderError) {
     return <FallbackUI onComplete={() => {}} />;
   }
 
@@ -90,7 +91,7 @@ export default function ProcessSimulator() {
 
       {/* Main 3D Viewport */}
       <div className="w-full h-full relative">
-        <CanvasErrorBoundary fallback={<FallbackUI onComplete={() => {}} />}>
+        <CanvasErrorBoundary fallback={<div onClick={() => setRenderError(true)}><FallbackUI onComplete={() => {}} /></div>}>
           <Canvas
             shadows={false}
             dpr={[1, 1]}
@@ -104,15 +105,12 @@ export default function ProcessSimulator() {
               failIfMajorPerformanceCaveat: false
             }}
             onCreated={({ gl }) => {
-              console.log('[WebGL] Renderer created successfully:', {
+              console.log('[WebGL] Renderer initialized:', {
                 isWebGL2: gl.capabilities.isWebGL2,
                 precision: gl.capabilities.precision,
                 maxAnisotropy: gl.capabilities.getMaxAnisotropy()
               });
-              if (!gl.capabilities.isWebGL2) {
-                console.error('[WebGL] WebGL2 required but not available');
-                setWebglSupported(false);
-              }
+              // Canvas will handle WebGL context creation - no need for manual checks
             }}
             camera={{ position: [15, 10, 15], fov: 50 }}
             style={{ background: "#ECF0F1" }}
