@@ -51,7 +51,7 @@ export const useFilamentProcess = create<ProcessState & ProcessActions>((set, ge
   isPaused: false,
   elapsedTime: 0,
   trayPosition: 0, // 0-100% along the conveyor
-  trayWeight: 2.5, // kg
+  trayWeight: 100, // kg
   processSpeed: 1.0, // 1x speed
   totalProgress: 0,
 

@@ -8,21 +8,25 @@ export default function MovingTray() {
   const cylindersRef = useRef<THREE.Group>(null);
   const { trayPosition, currentStep, isRunning } = useFilamentProcess();
 
-  // Create cylindrical items on the tray
-  const cylinders = Array.from({ length: 6 }, (_, i) => ({
-    id: i,
-    position: [
-      -1.5 + (i % 3) * 1.5, // 3 columns
-      0.2,
-      -0.75 + Math.floor(i / 3) * 1.5 // 2 rows
-    ] as [number, number, number],
-    color: `hsl(${i * 60}, 70%, 60%)` // Different colors for each cylinder
-  }));
+  // Create many small cylindrical items like bottles/vials in the reference image
+  const cylinders = Array.from({ length: 48 }, (_, i) => {
+    const row = Math.floor(i / 8); // 8 items per row
+    const col = i % 8;
+    return {
+      id: i,
+      position: [
+        -2.8 + col * 0.8, // 8 columns with 0.8 spacing
+        0.25,
+        -1.4 + row * 0.47 // 6 rows with 0.47 spacing
+      ] as [number, number, number],
+      color: `hsl(${(i * 7) % 360}, 75%, ${50 + (i % 3) * 10}%)` // Varied colors like bottles
+    };
+  });
 
   useFrame(() => {
     if (trayRef.current) {
       // Move tray along the X-axis based on process position
-      const targetX = (trayPosition / 100) * 20 - 10; // Scale to scene coordinates
+      const targetX = (trayPosition / 100) * 36 - 20; // Scale to extended scene coordinates (-20 to +16)
       trayRef.current.position.x = THREE.MathUtils.lerp(
         trayRef.current.position.x,
         targetX,
@@ -47,32 +51,32 @@ export default function MovingTray() {
 
   return (
     <group ref={trayRef} position={[-10, 0, 0]}>
-      {/* Tray Base */}
+      {/* Tray Base - Larger to accommodate more items */}
       <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
-        <boxGeometry args={[3, 0.1, 2]} />
+        <boxGeometry args={[6.4, 0.1, 3.2]} />
         <meshStandardMaterial 
-          color="#34495E" 
-          metalness={0.8} 
-          roughness={0.2}
+          color="#1C1C1C" 
+          metalness={0.9} 
+          roughness={0.1}
         />
       </mesh>
 
-      {/* Tray Edges */}
-      <mesh position={[1.45, 0.15, 0]} castShadow>
-        <boxGeometry args={[0.1, 0.2, 2]} />
-        <meshStandardMaterial color="#2C3E50" />
+      {/* Tray Edges - Updated for larger tray */}
+      <mesh position={[3.15, 0.15, 0]} castShadow>
+        <boxGeometry args={[0.1, 0.2, 3.2]} />
+        <meshStandardMaterial color="#0A0A0A" />
       </mesh>
-      <mesh position={[-1.45, 0.15, 0]} castShadow>
-        <boxGeometry args={[0.1, 0.2, 2]} />
-        <meshStandardMaterial color="#2C3E50" />
+      <mesh position={[-3.15, 0.15, 0]} castShadow>
+        <boxGeometry args={[0.1, 0.2, 3.2]} />
+        <meshStandardMaterial color="#0A0A0A" />
       </mesh>
-      <mesh position={[0, 0.15, 0.95]} castShadow>
-        <boxGeometry args={[3, 0.2, 0.1]} />
-        <meshStandardMaterial color="#2C3E50" />
+      <mesh position={[0, 0.15, 1.55]} castShadow>
+        <boxGeometry args={[6.4, 0.2, 0.1]} />
+        <meshStandardMaterial color="#0A0A0A" />
       </mesh>
-      <mesh position={[0, 0.15, -0.95]} castShadow>
-        <boxGeometry args={[3, 0.2, 0.1]} />
-        <meshStandardMaterial color="#2C3E50" />
+      <mesh position={[0, 0.15, -1.55]} castShadow>
+        <boxGeometry args={[6.4, 0.2, 0.1]} />
+        <meshStandardMaterial color="#0A0A0A" />
       </mesh>
 
       {/* Cylindrical Items */}
@@ -83,25 +87,25 @@ export default function MovingTray() {
             position={cylinder.position}
             castShadow
           >
-            <cylinderGeometry args={[0.3, 0.3, 0.8, 16]} />
+            <cylinderGeometry args={[0.15, 0.12, 0.5, 12]} />
             <meshStandardMaterial 
               color={cylinder.color}
-              metalness={0.3}
-              roughness={0.7}
+              metalness={0.2}
+              roughness={0.6}
             />
           </mesh>
         ))}
       </group>
 
-      {/* Tray Weight Label (3D Text) */}
-      <group position={[0, 0.3, 0]}>
+      {/* Tray Weight Label (3D Text) - Updated for 100kg */}
+      <group position={[0, 0.4, 0]}>
         <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[1, 0.3, 0.1]} />
-          <meshStandardMaterial color="#1ABC9C" transparent opacity={0.8} />
+          <boxGeometry args={[1.5, 0.3, 0.1]} />
+          <meshStandardMaterial color="#E74C3C" transparent opacity={0.9} />
         </mesh>
-        {/* Weight display - simplified as colored indicator */}
+        {/* Weight display - 100kg indicator */}
         <mesh position={[0, 0, 0.05]}>
-          <boxGeometry args={[0.8, 0.2, 0.02]} />
+          <boxGeometry args={[1.3, 0.2, 0.02]} />
           <meshStandardMaterial color="#FFFFFF" />
         </mesh>
       </group>
